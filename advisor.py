@@ -126,7 +126,7 @@ def demo_plan(bd: pd.DataFrame) -> Plan:
                 tips.append(Tip(
                     title=title, how_to=how, appliance=r["Appliance"], kind=kind,
                     upfront_cost_inr=int(cost * r["How many"]), units_saved_per_month=saved,
-                    calculation=f"{int(frac * 100)}% of {r['Units per month']:g} units",
+                    calculation=f"{round(frac * 100)}% of {r['Units per month']:g} units",
                 ))
     order = {"Free": 0, "Low cost": 1, "Investment": 2}
     tips = sorted(tips, key=lambda t: -t.units_saved_per_month)[:5]

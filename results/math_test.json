@@ -1,0 +1,96 @@
+{
+ "households": 1014,
+ "random": 1000,
+ "by_check": {
+  "Appliances included (none missing / extra)": [
+   1014,
+   1014
+  ],
+  "Units per appliance (kWh)": [
+   7547,
+   7696
+  ],
+  "Sorted largest first": [
+   1014,
+   1014
+  ],
+  "Price per unit (Rs)": [
+   1012,
+   1014
+  ],
+  "Total shown to the AI (kWh)": [
+   1014,
+   1014
+  ],
+  "Per-appliance line shown to the AI": [
+   7547,
+   7696
+  ],
+  "Tip saving matches its own calculation": [
+   4788,
+   4916
+  ],
+  "Tip saving <= appliance's units": [
+   4916,
+   4916
+  ],
+  "Combined tips per appliance <= its units": [
+   1014,
+   1014
+  ],
+  "Rs saved = units x price": [
+   1014,
+   1014
+  ],
+  "CO2 = units x 0.71": [
+   1014,
+   1014
+  ]
+ },
+ "total": [
+  31894,
+  32322
+ ],
+ "fails": [
+  "[Tip saving matches its own calculation] H5 Buy BLDC fans when replacing: 58% of 67.5 units -> 39.1",
+  "[Tip saving matches its own calculation] E3 bill not given Buy BLDC fans when replacing: 58% of 67.5 units -> 39.1",
+  "[Units per appliance (kWh)] E4 units zero Ceiling fan: app 2.2 vs 2.3",
+  "[Per-appliance line shown to the AI] E4 units zero Ceiling fan: 1x75x1 -> 2.2",
+  "[Units per appliance (kWh)] R7 Wi-Fi router: app 0.4 vs 0.5",
+  "[Per-appliance line shown to the AI] R7 Wi-Fi router: 1x10x1.5 -> 0.4",
+  "[Units per appliance (kWh)] R23 Water pump / motor: app 101.2 vs 101.3",
+  "[Per-appliance line shown to the AI] R23 Water pump / motor: 3x750x1.5 -> 101.2",
+  "[Units per appliance (kWh)] R26 Wi-Fi router: app 2.2 vs 2.3",
+  "[Per-appliance line shown to the AI] R26 Wi-Fi router: 5x10x1.5 -> 2.2",
+  "[Tip saving matches its own calculation] R26 Clean the AC filter: 5% of 1125 units -> 56.2",
+  "[Units per appliance (kWh)] R31 Ceiling fan: app 20.2 vs 20.3",
+  "[Per-appliance line shown to the AI] R31 Ceiling fan: 3x75x3 -> 20.2",
+  "[Units per appliance (kWh)] R32 Ceiling fan: app 2.2 vs 2.3",
+  "[Per-appliance line shown to the AI] R32 Ceiling fan: 4x75x0.25 -> 2.2",
+  "[Tip saving matches its own calculation] R32 Clean the AC filter: 5% of 405 units -> 20.2",
+  "[Units per appliance (kWh)] R33 Wi-Fi router: app 0.4 vs 0.5",
+  "[Per-appliance line shown to the AI] R33 Wi-Fi router: 6x10x0.25 -> 0.4",
+  "[Units per appliance (kWh)] R34 Ceiling fan: app 11.2 vs 11.3",
+  "[Per-appliance line shown to the AI] R34 Ceiling fan: 1x75x5 -> 11.2",
+  "[Tip saving matches its own calculation] R37 Run the pump only when needed: 15% of 675 units -> 101.2",
+  "[Tip saving matches its own calculation] R37 Buy BLDC fans when replacing: 58% of 67.5 units -> 39.1",
+  "[Units per appliance (kWh)] R48 Ceiling fan: app 56.2 vs 56.3",
+  "[Per-appliance line shown to the AI] R48 Ceiling fan: 5x75x5 -> 56.2",
+  "[Units per appliance (kWh)] R51 Ceiling fan: app 20.2 vs 20.3",
+  "[Per-appliance line shown to the AI] R51 Ceiling fan: 6x75x1.5 -> 20.2",
+  "[Tip saving matches its own calculation] R52 Buy BLDC fans when replacing: 58% of 67.5 units -> 39.1",
+  "[Tip saving matches its own calculation] R56 Run the pump only when needed: 15% of 675 units -> 101.2",
+  "[Tip saving matches its own calculation] R64 Buy BLDC fans when replacing: 58% of 112.5 units -> 65.2",
+  "[Tip saving matches its own calculation] R66 Run the pump only when needed: 15% of 675 units -> 101.2",
+  "[Units per appliance (kWh)] R68 Water pump / motor: app 11.2 vs 11.3",
+  "[Per-appliance line shown to the AI] R68 Water pump / motor: 2x750x0.25 -> 11.2",
+  "[Units per appliance (kWh)] R71 Ceiling fan: app 20.2 vs 20.3",
+  "[Per-appliance line shown to the AI] R71 Ceiling fan: 3x75x3 -> 20.2",
+  "[Units per appliance (kWh)] R73 Air conditioner (1.5 ton): app 11.2 vs 11.3",
+  "[Per-appliance line shown to the AI] R73 Air conditioner (1.5 ton): 1x1500x0.25 -> 11.2",
+  "[Tip saving matches its own calculation] R80 Run the pump only when needed: 15% of 675 units -> 101.2",
+  "[Units per appliance (kWh)] R85 Ceiling fan: app 2.2 vs 2.3",
+  "[Per-appliance line shown to the AI] R85 Ceiling fan: 4x75x0.25 -> 2.2",
+  "[Units per appliance (kWh)] R87 Ceiling fan: app 20.2 vs 20.3"
+ ]
+}
