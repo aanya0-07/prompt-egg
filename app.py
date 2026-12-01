@@ -11,6 +11,7 @@ from appliances import CO2_PER_KWH, breakdown, default_table, household_text, ta
 from eval_data import HOUSEHOLDS, RUBRIC
 from evaluate import load_results, run_evaluation
 from prompts import BEST_VERSION, PROMPT_VERSIONS
+from real_check import run as run_real_check
 
 st.set_page_config(page_title="EcoBill – Save Electricity", page_icon="⚡", layout="centered")
 
@@ -143,6 +144,41 @@ with tab_results:
         st.bar_chart(summary["total"], horizontal=True, color="#0b6e4f")
         with st.expander("Scores by criterion"):
             st.dataframe(summary, width="stretch")
+
+    st.divider()
+    st.subheader("🔬 Tested on a real home")
+    try:
+        real = run_real_check()
+    except FileNotFoundError:
+        st.info("No real data yet. Run `python real_data/build_iawe.py` to download it.")
+    else:
+        h = real["homes"].iloc[0]
+        a = real["appliances"]
+        st.markdown(
+            f"We ran EcoBill on a real Delhi home from the iAWE dataset, where a smart meter and plug meters "
+            f"recorded every second. The meter shows **{h['metered_units']:.0f} units a month**."
+        )
+        r1, r2, r3 = st.columns(3)
+        r1.metric("Appliances within 25%", f"{a['within_25pct'].sum()} / {len(a)}")
+        total_err = (a["ecobill_units"].sum() - a["metered_units"].sum()) / a["metered_units"].sum()
+        r2.metric("Metered appliances, total", f"{total_err:+.0%}", help="EcoBill's estimate vs the plug meters")
+        r3.metric("Bill gap found", f"{h['gap_pct']:+.0f}%", help="Real bill vs the appliances that were metered")
+        st.dataframe(
+            a.drop(columns="home_id").rename(columns={
+                "appliance": "Appliance", "assumed_watts": "EcoBill watts", "measured_watts": "Measured watts",
+                "hours_per_day": "Hours/day", "ecobill_units": "EcoBill units", "metered_units": "Metered units",
+                "error_pct": "Error %", "within_25pct": "Within 25%"}),
+            hide_index=True, width="stretch",
+        )
+        checks = real["checks"]
+        st.markdown("**Saving plan checks on the real home**")
+        st.dataframe(
+            checks.assign(Result=checks["passed"].map({True: "✅ Pass", False: "❌ Fail"}))
+            [["home_id", "plan", "check", "Result", "detail"]].rename(
+                columns={"home_id": "Home", "plan": "Plan", "check": "Check", "detail": "Detail"}),
+            hide_index=True, width="stretch",
+        )
+        st.caption(f"Source: {h['source']}. Run `python real_check.py --ai` to test Claude's plans as well.")
 
     with st.expander("See the prompts"):
         for v, p in PROMPT_VERSIONS.items():

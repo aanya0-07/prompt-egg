@@ -1,0 +1,6 @@
+home_id,appliance,label,count,measured_watts,hours_per_day,metered_units_per_month
+iAWE-Delhi,Air conditioner (1.5 ton),AC-1 (big room),1,1335.5,1.65,66.2
+iAWE-Delhi,Air conditioner (1.5 ton),AC-2 (small room),1,1734.2,1.55,80.4
+iAWE-Delhi,Refrigerator,Refrigerator,1,82.5,20.48,50.7
+iAWE-Delhi,Washing machine,Washing machine,1,215.1,0.26,1.7
+iAWE-Delhi,Laptop / computer,Laptop,1,34.3,9.72,10.0

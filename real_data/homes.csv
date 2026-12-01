@@ -1,0 +1,2 @@
+home_id,source,city,people,metered_units_per_month,bill_inr,days_observed,notes
+iAWE-Delhi,"iAWE, Delhi (Batra et al. 2013), github.com/nipunbatra/Home_Deployment@c3d9b4f",Delhi,3,515.0,,1.65,"Smart meter, 04 Aug 2013 05:30 to 05 Aug 2013 21:03 IST. Only some appliances have plug meters; lights, fans, TV, geyser and water pump are not metered."
