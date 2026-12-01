@@ -6,10 +6,11 @@ Source: Batra, Gulati, Singh, Srivastava, "It's different: Insights into home en
 in India" (BuildSys 2013), data at https://github.com/nipunbatra/Home_Deployment
 
 The raw files (about 58 MB) are downloaded to real_data/raw/ and are not committed. This script
-turns them into two small tables that the tests read:
+turns them into three small tables that the tests read:
 
   real_data/homes.csv       one row per home: metered units per month (the "real bill")
   real_data/appliances.csv  one row per metered appliance: measured watts, hours per day, units
+  real_data/switch_tests.csv  measured watts from the logged one-at-a-time switch test
 
 Usage:  python real_data/build_iawe.py
 """
@@ -48,13 +49,70 @@ MIN_ON_SECONDS = 600    # appliances seen running for less than 10 minutes are l
 PEOPLE = 3              # the iAWE home has 3 occupants (dataset/Readme.md)
 
 
+# Switch tests: on 4 Aug 2013 the residents switched appliances on and off one at a time and logged the
+# times (dataset/Readme.md, "Electrical events annotation"). The jump in whole-home power at each switch
+# is that appliance's power. Names in the log -> EcoBill appliance (CFLs, bulbs, mixer etc. have no match).
+SWITCH_NAMES = {
+    "tubelight": "Tube light", "study table tubelight": "Tube light", "ceiling fan": "Ceiling fan",
+    "ceiling": "Ceiling fan", "geyser": "Geyser / water heater", "tv": "Television",
+    "microwave": "Microwave / induction", "laptop": "Laptop / computer", "electric iron": "Electric iron",
+    "washing machine": "Washing machine", "ac": "Air conditioner (1.5 ton)", "refrigerator": "Refrigerator",
+}
+MAX_ON_OFF_MISMATCH = 0.6   # keep a switch test only if the on-jump and off-jump agree (ratio 0.6 to 1/0.6)
+
+
 def download() -> None:
     RAW.mkdir(exist_ok=True)
-    for name in ("jplug.csv", "smart_meter.csv"):
-        path = RAW / name
+    for name, target in (("jplug.csv", "jplug.csv"), ("smart_meter.csv", "smart_meter.csv"),
+                         ("Readme.md", "annotations.md")):
+        path = RAW / target
         if not path.exists():
             print(f"Downloading {name} ...")
             urllib.request.urlretrieve(BASE_URL + name, path)
+
+
+def _step(power: pd.Series, ts: int, up: bool) -> float | None:
+    """Size of the biggest power jump (up or down) within a minute or so of a logged switch time."""
+    w = power.loc[ts - 45: ts + 75]
+    if len(w) < 60:  # the meter has a gap here
+        return None
+    change = w.rolling(3, center=True).median().diff(3)
+    i = change.idxmax() if up else change.idxmin()
+    return float(power.loc[i + 3: i + 15].median() - power.loc[i - 20: i - 4].median())
+
+
+def build_switch_tests(power: pd.Series) -> pd.DataFrame:
+    """Measured watts per appliance from the logged on/off switch test."""
+    events = []
+    for line in (RAW / "annotations.md").read_text().splitlines():
+        p = [x.strip() for x in line.strip().strip("|").split("|")]
+        if len(p) < 8 or not p[0].isdigit() or p[7] not in ("Turned ON", "Turned OFF"):
+            continue  # skips the header, the fan-speed rows and one malformed row
+        hh, mm, *ss = [int(x) for x in p[1].replace(" ", "").split(":")]
+        ist = pd.Timestamp("2013-08-04").timestamp() + hh * 3600 + mm * 60 + (ss[0] if ss else 0)
+        events.append({"ts": int(ist - 19800), "floor": p[2], "room": p[3].strip().title(),
+                       "name": p[5].strip(), "id": p[6], "on": p[7] == "Turned ON"})
+    rows = []
+    for i, e in enumerate(events):
+        appliance = SWITCH_NAMES.get(e["name"].lower())
+        if not e["on"] or appliance is None:
+            continue
+        off = next((o for o in events[i + 1:] if not o["on"] and
+                    (o["floor"], o["room"], o["name"].lower(), o["id"]) ==
+                    (e["floor"], e["room"], e["name"].lower(), e["id"])), None)
+        up = _step(power, e["ts"], True)
+        down = _step(power, off["ts"], False) if off else None
+        ok = (up is not None and down is not None and up > 0 and down < 0
+              and MAX_ON_OFF_MISMATCH <= up / -down <= 1 / MAX_ON_OFF_MISMATCH)
+        rows.append({
+            "home_id": HOME_ID, "appliance": appliance,
+            "label": f"{e['name']}, {e['room']}, floor {e['floor']}",
+            "on_jump_w": None if up is None else round(up),
+            "off_jump_w": None if down is None else round(down),
+            "measured_watts": round((up - down) / 2, 1) if ok else None,
+            "used": ok,
+        })
+    return pd.DataFrame(rows)
 
 
 def build() -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -103,13 +161,16 @@ def build() -> tuple[pd.DataFrame, pd.DataFrame]:
                   f"{pd.to_datetime(t1 + 19800, unit='s'):%d %b %Y %H:%M} IST. Only some appliances have "
                   "plug meters; lights, fans, TV, geyser and water pump are not metered."),
     }])
-    return home, pd.DataFrame(rows)
+    switches = build_switch_tests(meter.set_index("Timestamp")["W"])
+    return home, pd.DataFrame(rows), switches
 
 
 if __name__ == "__main__":
     download()
-    home, appliances = build()
+    home, appliances, switches = build()
     home.to_csv(HERE / "homes.csv", index=False)
     appliances.to_csv(HERE / "appliances.csv", index=False)
+    switches.to_csv(HERE / "switch_tests.csv", index=False)
     print(home.drop(columns=["notes"]).to_string(index=False))
     print(appliances.to_string(index=False))
+    print(switches.to_string(index=False))

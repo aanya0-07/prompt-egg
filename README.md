@@ -33,24 +33,40 @@ python real_data/build_iawe.py   # downloads the raw iAWE files (58 MB, not comm
 python real_check.py             # runs the checks; add --ai to also test Claude's plans (5 API calls per home)
 ```
 
-It checks three things and saves them to `results/real_data_*.csv`. The app shows them in the **Project results** tab.
-1. **Appliance maths:** EcoBill's assumed watts and estimated units against the plug meters.
-2. **Bill gap:** the metered whole-home units against EcoBill's appliance estimate (it should warn above 25%).
-3. **Saving plan:** 5 tips, tips only for appliances the home has, no tip saving more than the appliance really uses, free tips first, total saving at most 30% of the real bill, and a warning when the gap is over 25%.
+It checks four things and saves them to `results/real_data_*.csv`. The app shows them in the **Project results** tab.
+1. **Wattage:** EcoBill's assumed watts against watts measured in the home, from plug meters (hours of real use) and from a logged switch test, where each appliance was switched on and off alone and the jump in whole-home power was measured. A switch test is kept only if its on-jump and off-jump agree.
+2. **Monthly units:** EcoBill's units estimate against the plug meters.
+3. **Bill gap:** the metered whole-home units against EcoBill's appliance estimate (it should warn above 25%).
+4. **Saving plan:** 5 tips, tips only for appliances the home has, no tip saving more than the appliance really uses, free tips first, total saving at most 30% of the real bill, and a warning when the gap is over 25%.
 
-Results on the iAWE home (515 units a month):
+### Accuracy on real data (iAWE home, 515 units a month)
 
-| Appliance | EcoBill watts | Measured watts | Units error |
-|---|---|---|---|
-| AC-1 | 1,500 | 1,336 | +12% |
-| AC-2 | 1,500 | 1,734 | −13% |
-| Refrigerator | 60 | 83 | −27% |
-| Washing machine | 500 | 215 | +129% |
-| Laptop | 60 | 34 | +75% |
+| Measure | Result |
+|---|---|
+| Appliance wattages within 25% of measured | 6 / 10 (60%) |
+| Wattage error (median / mean) | 13.7% / 32.0% |
+| Monthly units per appliance within 25% of the meter | 2 / 5 (40%), mean error 51.4% |
+| Monthly units, all metered appliances together | 202.3 vs 209.0 units: −3.2% (96.8% accurate) |
+| Saving plan checks passed (demo mode) | 6 / 7 (86%) |
 
-- Single appliances can be far off, but the errors cancel out: for all five metered appliances together EcoBill estimates 202 units against 209 measured (−3%).
-- The demo plan passes 6 of 7 plan checks. It fails only the bill-gap warning (the real bill is 61% above the metered appliances, because lights, fans, TV, geyser and pump were not metered), the same weakness the synthetic test found.
-- Limits: this is one home over 1.6 days in August 2013, so hours per day are a short sample. Saving percentages (for example, 24% for the AC at 26°C) are not measured by this data.
+| Appliance | Measured by | EcoBill watts | Measured watts | Error |
+|---|---|---|---|---|
+| Microwave / induction | switch test | 1,200 | 1,205 | −0.4% |
+| Geyser | switch test (2) | 2,000 | 2,124 | −5.9% |
+| AC-1 | plug meter | 1,500 | 1,336 | +12.3% |
+| Ceiling fan | switch test (4) | 75 | 86 | −13.1% |
+| AC-2 | plug meter | 1,500 | 1,734 | −13.5% |
+| Tube light | switch test (8) | 40 | 46 | −13.8% |
+| Television | switch test | 100 | 79 | +26.6% |
+| Refrigerator | plug meter | 60 | 83 | −27.3% |
+| Laptop | plug meter | 60 | 34 | +74.9% |
+| Washing machine | plug meter | 500 | 215 | +132.5% |
+
+What this shows:
+- The big loads that drive bills (AC, geyser, microwave, fans, tube lights) are within 14%. The misses are small or variable loads: a washing machine without a heater, a laptop that is mostly idle, an older TV, and a fridge in a Delhi August.
+- Errors on single appliances partly cancel out, so the total for the metered appliances is within 3.2%.
+- The demo plan fails only the bill-gap warning: the real bill is 61% above the metered appliances (lights, fans, TV, geyser and pump had no plug meters), the same weakness the synthetic test found.
+- Limits: this is one home, measured over 1.6 days in August 2013, so hours per day are a short sample. The saving percentages in the tips (for example 24% for the AC at 26°C) are not measured by this data, and Claude's plans need `--ai` and an API key.
 
 **Adding more real homes:** add a row to `real_data/homes.csv` (metered units from a real bill) and one row per appliance to `real_data/appliances.csv`. Leave `metered_units_per_month` empty if the appliance has no plug meter. `real_check.py` picks them up automatically.
 

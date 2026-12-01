@@ -1,6 +1,7 @@
 """Test EcoBill against real, metered homes (real_data/homes.csv + real_data/appliances.csv).
 
 For every real home this checks:
+  0. Wattage: EcoBill's assumed watts against watts measured by plug meters and switch tests.
   1. Appliance maths: EcoBill's assumed watts and estimated units against what the meters measured.
   2. Bill gap: the metered units against EcoBill's appliance estimate (EcoBill should flag gaps over 25%).
   3. The saving plan (demo mode, and Claude's plans with --ai): 5 tips, tips only for owned appliances,
@@ -32,8 +33,33 @@ KIND_ORDER = {"Free": 0, "Low cost": 1, "Investment": 2}
 ASSUMED_WATTS = {name: watts for name, watts, _, _ in APPLIANCES}
 
 
-def load() -> tuple[pd.DataFrame, pd.DataFrame]:
-    return pd.read_csv(DATA / "homes.csv"), pd.read_csv(DATA / "appliances.csv")
+def load() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    switches = DATA / "switch_tests.csv"
+    return (pd.read_csv(DATA / "homes.csv"), pd.read_csv(DATA / "appliances.csv"),
+            pd.read_csv(switches) if switches.exists() else pd.DataFrame(columns=["home_id", "appliance", "measured_watts", "used"]))
+
+
+# ---------------------------------------------------------------- 0. wattage
+
+def wattage_check(appliances: pd.DataFrame, switches: pd.DataFrame) -> pd.DataFrame:
+    """EcoBill's assumed watts against measured watts. Plug meters (hours of real use) are used where an
+    appliance has one; otherwise the median of the switch tests."""
+    rows = []
+    metered = appliances.dropna(subset=["measured_watts"])
+    for _, a in metered.iterrows():
+        rows.append({"home_id": a["home_id"], "appliance": a["label"], "ecobill_name": a["appliance"],
+                     "source": "plug meter", "tests": 1, "measured_watts": a["measured_watts"]})
+    ok = switches[switches["used"].astype(bool)]
+    for (home, name), g in ok.groupby(["home_id", "appliance"]):
+        if ((metered["home_id"] == home) & (metered["appliance"] == name)).any():
+            continue
+        rows.append({"home_id": home, "appliance": name, "ecobill_name": name, "source": "switch test",
+                     "tests": len(g), "measured_watts": round(g["measured_watts"].median(), 1)})
+    df = pd.DataFrame(rows)
+    df.insert(4, "assumed_watts", df["ecobill_name"].map(ASSUMED_WATTS))
+    df["error_pct"] = ((df["assumed_watts"] - df["measured_watts"]) / df["measured_watts"] * 100).round(1)
+    df["within_25pct"] = df["error_pct"].abs() <= WATTS_TOLERANCE * 100
+    return df.drop(columns="ecobill_name")
 
 
 # ---------------------------------------------------------------- 1. appliance maths
@@ -154,7 +180,8 @@ def plan_checks(h: dict, plan: Plan) -> list[dict]:
 # ---------------------------------------------------------------- run
 
 def run(client=None, versions: dict[str, str] | None = None) -> dict[str, pd.DataFrame]:
-    homes, appliances = load()
+    homes, appliances, switches = load()
+    watts = wattage_check(appliances, switches)
     appl = appliance_check(appliances)
     summary, checks = [], []
     for _, home in homes.iterrows():
@@ -172,7 +199,29 @@ def run(client=None, versions: dict[str, str] | None = None) -> dict[str, pd.Dat
         for name, plan in plans.items():
             for c in plan_checks(h, plan):
                 checks.append({"home_id": home["home_id"], "plan": name, **c})
-    return {"appliances": appl, "homes": pd.DataFrame(summary), "checks": pd.DataFrame(checks)}
+    out = {"wattage": watts, "appliances": appl, "homes": pd.DataFrame(summary), "checks": pd.DataFrame(checks)}
+    out["accuracy"] = accuracy(out)
+    return out
+
+
+def accuracy(out: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """The headline accuracy figures, one row each."""
+    w, a, c = out["wattage"], out["appliances"], out["checks"]
+    total_err = (a["ecobill_units"].sum() - a["metered_units"].sum()) / a["metered_units"].sum() * 100
+    rows = [
+        ("Appliance wattages within 25% of measured", f"{w['within_25pct'].sum()} / {len(w)}",
+         f"{w['within_25pct'].mean():.0%}"),
+        ("Wattage, mean absolute error", "", f"{w['error_pct'].abs().mean():.1f}%"),
+        ("Wattage, median absolute error", "", f"{w['error_pct'].abs().median():.1f}%"),
+        ("Monthly units per appliance within 25% of meter", f"{a['within_25pct'].sum()} / {len(a)}",
+         f"{a['within_25pct'].mean():.0%}"),
+        ("Monthly units per appliance, mean absolute error", "", f"{a['error_pct'].abs().mean():.1f}%"),
+        ("Monthly units, all metered appliances together", f"{a['ecobill_units'].sum():.1f} vs {a['metered_units'].sum():.1f}",
+         f"{total_err:+.1f}% ({100 - abs(total_err):.1f}% accurate)"),
+    ]
+    for plan, g in c.groupby("plan", sort=False):
+        rows.append((f"Plan checks passed: {plan}", f"{g['passed'].sum()} / {len(g)}", f"{g['passed'].mean():.0%}"))
+    return pd.DataFrame(rows, columns=["measure", "count", "result"])
 
 
 def main() -> None:
@@ -190,6 +239,10 @@ def main() -> None:
 
     out = run(client, versions)
     pd.set_option("display.width", 200, "display.max_colwidth", 70)
+    print("ACCURACY ON REAL DATA\n")
+    print(out["accuracy"].to_string(index=False), "\n")
+    print("0. Wattage: EcoBill's assumed watts against measured watts\n")
+    print(out["wattage"].drop(columns="home_id").to_string(index=False), "\n")
     print("1. Appliance maths against the plug meters\n")
     print(out["appliances"].drop(columns="home_id").to_string(index=False))
     a = out["appliances"]
@@ -211,7 +264,7 @@ def main() -> None:
     RESULTS.mkdir(exist_ok=True)
     for name, df in out.items():
         df.to_csv(RESULTS / f"real_data_{name}.csv", index=False)
-    print(f"\nSaved results/real_data_appliances.csv, real_data_homes.csv, real_data_checks.csv")
+    print(f"\nSaved results/real_data_*.csv ({', '.join(out)})")
 
 
 if __name__ == "__main__":
