@@ -162,7 +162,7 @@ with tab_results:
         r1.metric("Wattages within 25%", f"{w['within_25pct'].sum()} / {len(w)}",
                   help="EcoBill's assumed watts vs watts measured in the real home")
         total_err = (a["ecobill_units"].sum() - a["metered_units"].sum()) / a["metered_units"].sum()
-        r2.metric("Monthly units, total", f"{1 - abs(total_err):.1%} accurate",
+        r2.metric("Monthly units accuracy", f"{1 - abs(total_err):.1%}",
                   help="EcoBill's estimate vs the plug meters, all metered appliances together")
         r3.metric("Bill gap found", f"{h['gap_pct']:+.0f}%", help="Real bill vs the appliances that were metered")
         st.markdown("**Accuracy on real data**")
