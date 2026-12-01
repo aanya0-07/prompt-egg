@@ -1,6 +1,18 @@
-home_id,appliance,label,count,measured_watts,hours_per_day,metered_units_per_month
-iAWE-Delhi,Air conditioner (1.5 ton),AC-1 (big room),1,1335.5,1.65,66.2
-iAWE-Delhi,Air conditioner (1.5 ton),AC-2 (small room),1,1734.2,1.55,80.4
-iAWE-Delhi,Refrigerator,Refrigerator,1,82.5,20.48,50.7
-iAWE-Delhi,Washing machine,Washing machine,1,215.1,0.26,1.7
-iAWE-Delhi,Laptop / computer,Laptop,1,34.3,9.72,10.0
+home_id,dataset,appliance,label,count,measured_watts,hours_per_day,metered_units_per_month
+iAWE-Delhi,iAWE (India),Air conditioner (1.5 ton),AC-1 (big room),1,1335.5,1.65,66.2
+iAWE-Delhi,iAWE (India),Air conditioner (1.5 ton),AC-2 (small room),1,1734.2,1.55,80.4
+iAWE-Delhi,iAWE (India),Refrigerator,Refrigerator,1,70.4,24.0,50.7
+iAWE-Delhi,iAWE (India),Washing machine,Washing machine,1,215.1,0.26,1.7
+iAWE-Delhi,iAWE (India),Laptop / computer,Laptop,1,34.3,9.72,10.0
+REDD-house-1,REDD (USA),Refrigerator,Refrigerator (REDD house 1),1,56.2,24.0,40.5
+REDD-house-1,REDD (USA),Microwave / induction,Microwave (REDD house 1),1,1517.6,0.27,12.2
+REDD-house-2,REDD (USA),Microwave / induction,Microwave (REDD house 2),1,1827.2,0.09,4.8
+REDD-house-2,REDD (USA),Refrigerator,Refrigerator (REDD house 2),1,79.8,24.0,57.4
+REDD-house-3,REDD (USA),Refrigerator,Refrigerator (REDD house 3),1,47.2,24.0,34.0
+REDD-house-3,REDD (USA),Microwave / induction,Microwave (REDD house 3),1,1670.8,0.09,4.4
+REDD-house-5,REDD (USA),Refrigerator,Refrigerator (REDD house 5),1,69.3,24.0,49.9
+REDD-house-6,REDD (USA),Refrigerator,Refrigerator (REDD house 6),1,77.2,24.0,55.6
+Dinar-France,Dinar et al. 2025 (France),Geyser / water heater,"Electric water heater (France, 14 sessions)",1,1502.9,,
+Dinar-France,Dinar et al. 2025 (France),Refrigerator,"Fridge (France, 16 sessions)",1,57.1,,
+Dinar-France,Dinar et al. 2025 (France),Electric iron,"Iron (France, 12 sessions)",1,1313.4,,
+Dinar-France,Dinar et al. 2025 (France),Laptop / computer,"Laptop charger (France, 16 sessions)",1,35.7,,

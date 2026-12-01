@@ -5,14 +5,14 @@ with a whole-home smart meter and plug meters (jPlugs) on single appliances, sam
 Source: Batra, Gulati, Singh, Srivastava, "It's different: Insights into home energy consumption
 in India" (BuildSys 2013), data at https://github.com/nipunbatra/Home_Deployment
 
-The raw files (about 58 MB) are downloaded to real_data/raw/ and are not committed. This script
-turns them into three small tables that the tests read:
+The raw files (about 58 MB) are downloaded to real_data/raw/iawe/ and are not committed. build()
+turns them into rows of the tables that the tests read:
 
   real_data/homes.csv       one row per home: metered units per month (the "real bill")
   real_data/appliances.csv  one row per metered appliance: measured watts, hours per day, units
   real_data/switch_tests.csv  measured watts from the logged one-at-a-time switch test
 
-Usage:  python real_data/build_iawe.py
+Usage:  python real_data/build_all.py   (builds every dataset)
 """
 from __future__ import annotations
 
@@ -22,11 +22,13 @@ from pathlib import Path
 import pandas as pd
 
 HERE = Path(__file__).parent
-RAW = HERE / "raw"
+RAW = HERE / "raw" / "iawe"
+DATASET = "iAWE (India)"
 SOURCE_COMMIT = "c3d9b4f3dc18246b2b2068152dbe695d25f201f2"  # pinned so the numbers never change
 BASE_URL = f"https://raw.githubusercontent.com/nipunbatra/Home_Deployment/{SOURCE_COMMIT}/dataset/"
 SOURCE = f"iAWE, Delhi (Batra et al. 2013), github.com/nipunbatra/Home_Deployment@{SOURCE_COMMIT[:7]}"
 HOME_ID = "iAWE-Delhi"
+from common import ALWAYS_ON  # noqa: E402
 
 # Column names from the project's own loader (software/server/dataset_visualization/visualize.py)
 JPLUG_COLS = ["ts", "frequency", "voltage", "real", "energy", "cost", "current",
@@ -62,7 +64,7 @@ MAX_ON_OFF_MISMATCH = 0.6   # keep a switch test only if the on-jump and off-jum
 
 
 def download() -> None:
-    RAW.mkdir(exist_ok=True)
+    RAW.mkdir(parents=True, exist_ok=True)
     for name, target in (("jplug.csv", "jplug.csv"), ("smart_meter.csv", "smart_meter.csv"),
                          ("Readme.md", "annotations.md")):
         path = RAW / target
@@ -105,7 +107,7 @@ def build_switch_tests(power: pd.Series) -> pd.DataFrame:
         ok = (up is not None and down is not None and up > 0 and down < 0
               and MAX_ON_OFF_MISMATCH <= up / -down <= 1 / MAX_ON_OFF_MISMATCH)
         rows.append({
-            "home_id": HOME_ID, "appliance": appliance,
+            "home_id": HOME_ID, "dataset": DATASET, "appliance": appliance,
             "label": f"{e['name']}, {e['room']}, floor {e['floor']}",
             "on_jump_w": None if up is None else round(up),
             "off_jump_w": None if down is None else round(down),
@@ -139,18 +141,24 @@ def build() -> tuple[pd.DataFrame, pd.DataFrame]:
             continue
         # One reading per second, so each reading is one second of use.
         kwh = on["real"].sum() / 3600 / 1000
+        if appliance in ALWAYS_ON:  # EcoBill uses the 24-hour average draw for these
+            watts, hours = kwh * 1000 / (days * 24), 24.0
+        else:
+            watts, hours = on["real"].mean(), len(on) / 3600 / days
         rows.append({
             "home_id": HOME_ID,
+            "dataset": DATASET,
             "appliance": appliance,
             "label": label,
             "count": 1,
-            "measured_watts": round(on["real"].mean(), 1),
-            "hours_per_day": round(len(on) / 3600 / days, 2),
+            "measured_watts": round(watts, 1),
+            "hours_per_day": round(hours, 2),
             "metered_units_per_month": round(kwh / days * 30, 1),
         })
 
     home = pd.DataFrame([{
         "home_id": HOME_ID,
+        "dataset": DATASET,
         "source": SOURCE,
         "city": "Delhi",
         "people": PEOPLE,
@@ -166,11 +174,5 @@ def build() -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 if __name__ == "__main__":
-    download()
-    home, appliances, switches = build()
-    home.to_csv(HERE / "homes.csv", index=False)
-    appliances.to_csv(HERE / "appliances.csv", index=False)
-    switches.to_csv(HERE / "switch_tests.csv", index=False)
-    print(home.drop(columns=["notes"]).to_string(index=False))
-    print(appliances.to_string(index=False))
-    print(switches.to_string(index=False))
+    import build_all
+    build_all.main()
