@@ -11,6 +11,7 @@ from appliances import CO2_PER_KWH, breakdown, default_table, household_text, ta
 from eval_data import HOUSEHOLDS, RUBRIC
 from evaluate import load_results, run_evaluation
 from prompts import BEST_VERSION, PROMPT_VERSIONS
+from real_check import run as run_real_check
 
 st.set_page_config(page_title="EcoBill – Save Electricity", page_icon="⚡", layout="centered")
 
@@ -143,6 +144,61 @@ with tab_results:
         st.bar_chart(summary["total"], horizontal=True, color="#0b6e4f")
         with st.expander("Scores by criterion"):
             st.dataframe(summary, width="stretch")
+
+    st.divider()
+    st.subheader("🔬 Tested on real data")
+    try:
+        real = run_real_check()
+    except FileNotFoundError:
+        st.info("No real data yet. Run `python real_data/build_all.py` to download it.")
+    else:
+        a, w, homes = real["appliances"], real["wattage"], real["homes"]
+        st.markdown(
+            f"We ran EcoBill on **{len(homes)} real homes** with whole-home meters "
+            f"({', '.join(homes['dataset'].unique())}) and compared it with **{len(w)} appliance measurements** "
+            f"from {w['dataset'].nunique()} datasets ({', '.join(w['dataset'].unique())})."
+        )
+        r1, r2, r3 = st.columns(3)
+        r1.metric("Wattages within 25%", f"{w['within_25pct'].sum()} / {len(w)}",
+                  help="EcoBill's assumed watts vs watts measured in real homes")
+        total_err = (a["ecobill_units"].sum() - a["metered_units"].sum()) / a["metered_units"].sum()
+        r2.metric("Monthly units accuracy", f"{1 - abs(total_err):.1%}",
+                  help="EcoBill's estimate vs the meters, all metered appliances together")
+        checks = real["checks"]
+        r3.metric("Plan checks passed", f"{checks['passed'].mean():.0%}", help="Demo-mode saving plans on the real homes")
+        st.markdown("**Accuracy on real data**")
+        st.dataframe(real["accuracy"].rename(columns=str.capitalize), hide_index=True, width="stretch")
+        st.markdown("**Wattage: EcoBill vs measured**")
+        st.dataframe(
+            w.drop(columns="home_id").rename(columns={
+                "dataset": "Dataset", "appliance": "Appliance", "source": "Measured by", "assumed_watts": "EcoBill watts",
+                "tests": "Tests", "measured_watts": "Measured watts", "error_pct": "Error %", "within_25pct": "Within 25%"}),
+            hide_index=True, width="stretch",
+        )
+        st.markdown("**Monthly units: EcoBill vs meters**")
+        st.dataframe(
+            a.drop(columns="home_id").rename(columns={
+                "dataset": "Dataset", "appliance": "Appliance", "assumed_watts": "EcoBill watts",
+                "measured_watts": "Measured watts", "hours_per_day": "Hours/day", "ecobill_units": "EcoBill units",
+                "metered_units": "Metered units", "error_pct": "Error %", "within_25pct": "Within 25%"}),
+            hide_index=True, width="stretch",
+        )
+        st.markdown("**Real bills vs the appliances EcoBill was given**")
+        st.dataframe(
+            homes.drop(columns="source").rename(columns={
+                "dataset": "Dataset", "home_id": "Home", "days_observed": "Days metered", "metered_units": "Real units/month",
+                "ecobill_estimate": "EcoBill estimate", "gap_pct": "Gap %", "should_flag": "Should warn"}),
+            hide_index=True, width="stretch",
+        )
+        st.markdown("**Saving plan checks on the real homes**")
+        st.dataframe(
+            checks.assign(Result=checks["passed"].map({True: "✅ Pass", False: "❌ Fail"}))
+            [["home_id", "plan", "check", "Result", "detail"]].rename(
+                columns={"home_id": "Home", "plan": "Plan", "check": "Check", "detail": "Detail"}),
+            hide_index=True, width="stretch",
+        )
+        st.caption("Sources: " + " · ".join(homes["source"].unique()) + " · Dinar et al., Sensors 2025, 25, 4601. "
+                   "Run `python real_check.py --ai` to test Claude's plans as well.")
 
     with st.expander("See the prompts"):
         for v, p in PROMPT_VERSIONS.items():

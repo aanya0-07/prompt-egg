@@ -2,3 +2,5 @@
 __pycache__/
 .env
 .streamlit/secrets.toml
+real_data/raw/
+results/real_data_*.csv
