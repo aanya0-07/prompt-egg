@@ -1,4 +1,7 @@
-"""Claude calls (saving plan + LLM judge) and a rule-based demo plan for when there is no API key."""
+"""LLM calls (saving plan + LLM judge) and a rule-based demo plan.
+
+The LLM is Claude when ANTHROPIC_API_KEY is set, otherwise a free local model through Ollama (see local_llm.py).
+"""
 from __future__ import annotations
 
 import os
@@ -8,13 +11,23 @@ import anthropic
 import pandas as pd
 from pydantic import BaseModel, Field
 
+from local_llm import OllamaClient
+
 MODEL = "claude-opus-5-5"
 BETAS = ["server-side-fallback-2026-07-01"]  # refusal fallback (beta)
 
 
-def make_client(api_key: str | None = None) -> anthropic.Anthropic | None:
+def make_client(api_key: str | None = None) -> anthropic.Anthropic | OllamaClient | None:
+    """Claude if an API key is set, else the local Ollama model if it is running, else None (demo mode)."""
     key = api_key or os.environ.get("ANTHROPIC_API_KEY")
-    return anthropic.Anthropic(api_key=key) if key else None
+    if key:
+        return anthropic.Anthropic(api_key=key)
+    local = OllamaClient()
+    return local if local.available() else None
+
+
+def model_name(client) -> str:
+    return client.name if isinstance(client, OllamaClient) else MODEL
 
 
 # ---------------------------------------------------------------- saving plan
@@ -39,7 +52,9 @@ class Plan(BaseModel):
 TASK = "Here is my household's electricity data. Give me a plan with 5 tips to cut my electricity use.\n\n"
 
 
-def get_plan(client: anthropic.Anthropic, system_prompt: str, household: str) -> Plan:
+def get_plan(client, system_prompt: str, household: str) -> Plan:
+    if isinstance(client, OllamaClient):
+        return client.parse(system_prompt, TASK + household, Plan)
     kwargs = dict(
         model=MODEL,
         max_tokens=8000,
@@ -72,13 +87,16 @@ class Judgement(BaseModel):
     sustainability: Score
 
 
-def judge(client: anthropic.Anthropic, rubric: dict[str, str], household: str, plan: Plan) -> Judgement:
+def judge(client, rubric: dict[str, str], household: str, plan: Plan) -> Judgement:
     system = (
         "You are a strict home-energy expert grading an AI electricity-saving plan for an Indian household. "
         "Check the arithmetic yourself. Penalise exaggerated savings, tips for appliances the family does not have, "
         "expensive advice for low-income homes, and jargon. Score each criterion 1-5.\n\nRubric:\n"
         + "\n".join(f"- {k}: {v}" for k, v in rubric.items())
     )
+    content = f"<household>\n{household}\n</household>\n\n<plan>\n{plan.model_dump_json(indent=1)}\n</plan>"
+    if isinstance(client, OllamaClient):
+        return client.parse(system, content, Judgement)
     resp = client.beta.messages.parse(
         model=MODEL,
         max_tokens=8000,
@@ -86,10 +104,7 @@ def judge(client: anthropic.Anthropic, rubric: dict[str, str], household: str, p
         fallbacks="default",
         output_config={"effort": "medium"},
         system=system,
-        messages=[{
-            "role": "user",
-            "content": f"<household>\n{household}\n</household>\n\n<plan>\n{plan.model_dump_json(indent=1)}\n</plan>",
-        }],
+        messages=[{"role": "user", "content": content}],
         output_format=Judgement,
     )
     if resp.parsed_output is None:

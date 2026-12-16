@@ -30,6 +30,15 @@ Claude acts as the judge and scores each plan from 1 to 5 on accuracy, personali
 pip install -r requirements.txt
 streamlit run app.py
 ```
-Without an API key the app runs in demo mode, where the tips come from built-in rules.
-For real AI plans, create `.streamlit/secrets.toml` containing `ANTHROPIC_API_KEY = "sk-ant-..."`.
-To score all the prompt versions, run `python evaluate.py`. That makes 80 API calls.
+The app picks its model in this order:
+1. **Claude**, if `ANTHROPIC_API_KEY` is set (environment variable or `.streamlit/secrets.toml`).
+2. **A free local model through [Ollama](https://ollama.com)**, if Ollama is running. No API key or payment is needed:
+   install Ollama, open it, then run `ollama pull qwen2.5:7b`. Use another model with `ECOBILL_MODEL=llama3.2:3b`.
+3. **Demo mode**, where the tips come from built-in rules.
+
+To score all the prompt versions, run `python evaluate.py`. That makes 80 model calls (about an hour with a local model).
+Results are saved to `results/scores.csv` after every plan; if the run stops, start it again and it carries on.
+
+## Checks
+- `python test_math.py` recomputes every number the app produces on 1,014 households.
+- `python test_real_data.py <iAWE electricity folder>` compares the appliance estimates with real metered data.

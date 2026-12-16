@@ -133,7 +133,7 @@ with tab_results:
         st.info("No test results yet.")
         if client and st.button("▶️ Run the test"):
             bar = st.progress(0.0)
-            run_evaluation(client, progress=lambda i, n: bar.progress(i / n))
+            run_evaluation(client, progress=lambda i, n, *_: bar.progress(i / n))
             st.rerun()
     else:
         crit = list(RUBRIC)

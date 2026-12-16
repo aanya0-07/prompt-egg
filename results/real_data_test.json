@@ -1,0 +1,95 @@
+{
+ "source": "iAWE (Batra et al., BuildSys 2013), DOI 10.5281/zenodo.24361973",
+ "rows": [
+  {
+   "appliance": "Refrigerator",
+   "days": 55,
+   "hours": 1274.4,
+   "app_watts": 60,
+   "real_watts": 59.3,
+   "real_kwh": 75.6,
+   "app_kwh": 76.5,
+   "error_pct": 1.2,
+   "median_day_abs_err": 25.4
+  },
+  {
+   "appliance": "Air conditioner (1.5 ton)",
+   "days": 112,
+   "hours": 262.6,
+   "app_watts": 1500,
+   "real_watts": 1467.6,
+   "real_kwh": 385.4,
+   "app_kwh": 393.9,
+   "error_pct": 2.2,
+   "median_day_abs_err": 15.3
+  },
+  {
+   "appliance": "Washing machine",
+   "days": 16,
+   "hours": 6.9,
+   "app_watts": 500,
+   "real_watts": 210.6,
+   "real_kwh": 1.5,
+   "app_kwh": 3.5,
+   "error_pct": 137.4,
+   "median_day_abs_err": 140.3
+  },
+  {
+   "appliance": "Laptop / computer",
+   "days": 60,
+   "hours": 639.4,
+   "app_watts": 60,
+   "real_watts": 37.5,
+   "real_kwh": 24.0,
+   "app_kwh": 38.4,
+   "error_pct": 60.2,
+   "median_day_abs_err": 57.7
+  },
+  {
+   "appliance": "Electric iron",
+   "days": 3,
+   "hours": 0.4,
+   "app_watts": 1000,
+   "real_watts": 1026.0,
+   "real_kwh": 0.4,
+   "app_kwh": 0.4,
+   "error_pct": -2.5,
+   "median_day_abs_err": 4.9
+  },
+  {
+   "appliance": "Television",
+   "days": 39,
+   "hours": 137.5,
+   "app_watts": 100,
+   "real_watts": 73.6,
+   "real_kwh": 10.1,
+   "app_kwh": 13.7,
+   "error_pct": 35.8,
+   "median_day_abs_err": 36.4
+  },
+  {
+   "appliance": "Water pump / motor",
+   "days": 4,
+   "hours": 0.6,
+   "app_watts": 750,
+   "real_watts": 661.4,
+   "real_kwh": 0.4,
+   "app_kwh": 0.4,
+   "error_pct": 13.4,
+   "median_day_abs_err": 11.4
+  }
+ ],
+ "summary": {
+  "appliance_days": 289,
+  "appliances": 7,
+  "readings_hours": 2322.0,
+  "within_10": 11.4,
+  "within_25": 40.8,
+  "within_50": 77.2,
+  "median_abs_err_pct": 32.9,
+  "mean_appliance_abs_err_pct": 36.1,
+  "real_total_kwh": 497.3,
+  "app_total_kwh": 526.8,
+  "total_accuracy_pct": 94.1
+ }
+}
